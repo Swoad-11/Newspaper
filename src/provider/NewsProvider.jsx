@@ -3,13 +3,13 @@
 import { NewsContext } from "../conext";
 import { useNewsQuery } from "../hooks";
 
-const WeatherProvider = ({ children }) => {
-  const { newsData, error, loading, noData } = useNewsQuery();
+const NewsProvider = ({ children }) => {
+  const { newsData, error, loading, noData, retry } = useNewsQuery();
   return (
-    <NewsContext.Provider value={{ newsData, error, loading, noData }}>
+    <NewsContext.Provider value={{ newsData, error, loading, noData, retry }}>
       {children}
     </NewsContext.Provider>
   );
 };
 
-export default WeatherProvider;
+export default NewsProvider;

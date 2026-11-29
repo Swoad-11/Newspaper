@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import { CategoryContext, SearchContext } from "../conext";
 
 const API_BASE = "https://gnews.io/api/v4";
@@ -9,14 +9,43 @@ const API_KEY = import.meta.env.VITE_NEWS_API_KEY;
 // double effect run in dev, fast category clicks) is never sent at all.
 const FETCH_DELAY_MS = 300;
 
-const buildUrl = (category, searchTerm) => {
+// The free plan also allows only 100 requests a day, so reuse recent results.
+const CACHE_TTL_MS = 10 * 60 * 1000;
+const CACHE_PREFIX = "news-cache:";
+
+// Path + query without the API key; used as both the request and cache key.
+const buildPath = (category, searchTerm) => {
   if (searchTerm && searchTerm.trim() !== "") {
-    return `${API_BASE}/search?q=${encodeURIComponent(
-      searchTerm.trim()
-    )}&apikey=${API_KEY}`;
+    return `/search?q=${encodeURIComponent(searchTerm.trim())}`;
   }
   const categoryParam = category ? `category=${category}&` : "";
-  return `${API_BASE}/top-headlines?${categoryParam}country=gb&apikey=${API_KEY}`;
+  return `/top-headlines?${categoryParam}country=gb`;
+};
+
+const readCache = (path) => {
+  try {
+    const raw = sessionStorage.getItem(CACHE_PREFIX + path);
+    if (!raw) return null;
+    const { savedAt, articles } = JSON.parse(raw);
+    if (Date.now() - savedAt > CACHE_TTL_MS || !Array.isArray(articles)) {
+      sessionStorage.removeItem(CACHE_PREFIX + path);
+      return null;
+    }
+    return articles;
+  } catch {
+    return null; // storage blocked or corrupt entry: just fetch
+  }
+};
+
+const writeCache = (path, articles) => {
+  try {
+    sessionStorage.setItem(
+      CACHE_PREFIX + path,
+      JSON.stringify({ savedAt: Date.now(), articles })
+    );
+  } catch {
+    // storage full or blocked: caching is optional
+  }
 };
 
 const useNewsQuery = () => {
@@ -24,22 +53,41 @@ const useNewsQuery = () => {
   const [loading, setLoading] = useState(true);
   const [noData, setNoData] = useState(false);
   const [error, setError] = useState(null);
+  const [attempt, setAttempt] = useState(0);
   const { selectedCategory } = useContext(CategoryContext);
   const { searchTerm } = useContext(SearchContext);
 
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+
   useEffect(() => {
-    const controller = new AbortController();
+    const path = buildPath(selectedCategory, searchTerm);
 
     // Clear the previous result so an old error or "no data" doesn't stick.
-    setLoading(true);
     setError(null);
+
+    const showArticles = (articles) => {
+      setNewsData(articles);
+      setNoData(articles.length === 0);
+      setLoading(false);
+    };
+
+    const cached = readCache(path);
+    if (cached) {
+      showArticles(cached);
+      return;
+    }
+
+    const controller = new AbortController();
+    setLoading(true);
     setNoData(false);
 
     const fetchNewsData = async () => {
       try {
-        const response = await fetch(buildUrl(selectedCategory, searchTerm), {
-          signal: controller.signal,
-        });
+        const separator = path.includes("?") ? "&" : "?";
+        const response = await fetch(
+          `${API_BASE}${path}${separator}apikey=${API_KEY}`,
+          { signal: controller.signal }
+        );
 
         if (!response.ok) {
           const message =
@@ -60,9 +108,8 @@ const useNewsQuery = () => {
           (a, b) => Number(!a.image) - Number(!b.image)
         );
 
-        setNewsData(sorted);
-        setNoData(sorted.length === 0);
-        setLoading(false);
+        writeCache(path, sorted);
+        showArticles(sorted);
       } catch (err) {
         if (err.name === "AbortError") return; // superseded by a newer request
         setError(err);
@@ -76,9 +123,9 @@ const useNewsQuery = () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [selectedCategory, searchTerm]);
+  }, [selectedCategory, searchTerm, attempt]);
 
-  return { newsData, loading, error, noData };
+  return { newsData, loading, error, noData, retry };
 };
 
 export default useNewsQuery;

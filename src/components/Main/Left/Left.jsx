@@ -14,7 +14,7 @@ export default function Left() {
           return (
             <div key={index} className="col-span-12 grid grid-cols-12 gap-4">
               <div className="col-span-12 lg:col-span-4">
-                <a href="#">
+                <a href={news.url} target="_blank" rel="noopener noreferrer">
                   <h3 className="mb-2.5 text-2xl font-bold lg:text-[28px]">
                     {news.title}
                   </h3>
@@ -38,7 +38,7 @@ export default function Left() {
               className="col-span-12 grid grid-cols-12 gap-4 lg:col-span-8"
             >
               <div className="col-span-12 md:col-span-6">
-                <a href="">
+                <a href={news.url} target="_blank" rel="noopener noreferrer">
                   <h3 className="mb-2.5 text-xl font-bold lg:text-2xl">
                     {news.title}
                   </h3>
@@ -61,7 +61,7 @@ export default function Left() {
               className="col-span-12 md:col-span-6 lg:col-span-4"
             >
               <div className="col-span-12 md:col-span-4">
-                <a href="#">
+                <a href={news.url} target="_blank" rel="noopener noreferrer">
                   <h3 className="mb-2.5 text-xl font-bold lg:text-2xl">
                     {news.title}
                   </h3>

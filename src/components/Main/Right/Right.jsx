@@ -17,7 +17,7 @@ export default function Right() {
                   <img className="w-full" src={news.image} alt="thumb" />
 
                   <div className="col-span-12 mt-6 md:col-span-4">
-                    <a href="#">
+                    <a href={news.url} target="_blank" rel="noopener noreferrer">
                       <h3 className="mb-2.5 text-xl font-bold lg:text-[20px]">
                         {news.title}
                       </h3>
@@ -35,7 +35,7 @@ export default function Right() {
               return (
                 <div key={index} className="col-span-12 md:col-span-8">
                   <div className="col-span-12 md:col-span-4">
-                    <a href="#">
+                    <a href={news.url} target="_blank" rel="noopener noreferrer">
                       <h3 className="mb-2.5 text-xl font-bold lg:text-[20px]">
                         {news.title}
                       </h3>
