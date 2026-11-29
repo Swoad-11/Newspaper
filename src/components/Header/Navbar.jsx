@@ -98,7 +98,7 @@ export default function Navbar() {
               </a>
             </li>
             <li>
-              <a href="#" onClick={() => handleCategoryClick("global")}>
+              <a href="#" onClick={() => handleCategoryClick("world")}>
                 Global
               </a>
             </li>
