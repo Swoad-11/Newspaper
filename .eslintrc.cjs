@@ -18,4 +18,11 @@ module.exports = {
       { allowConstantExport: true },
     ],
   },
+  overrides: [
+    {
+      // Server-side code: Vercel functions and the Vite config run in Node.
+      files: ['api/**/*.js', 'vite.config.js'],
+      env: { node: true, browser: false },
+    },
+  ],
 }

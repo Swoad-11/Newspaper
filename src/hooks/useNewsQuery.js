@@ -1,8 +1,10 @@
 import { useCallback, useContext, useEffect, useState } from "react";
 import { CategoryContext, SearchContext } from "../conext";
 
-const API_BASE = "https://gnews.io/api/v4";
-const API_KEY = import.meta.env.VITE_NEWS_API_KEY;
+// Requests go through our own /api/news proxy (a Vercel function in
+// production, Vite's dev proxy locally). GNews's free plan blocks direct
+// browser requests from any origin other than localhost.
+const API_BASE = "/api/news";
 
 // GNews free plan allows ~1 request per second. Waiting a moment before
 // fetching means a request that is immediately superseded (React StrictMode's
@@ -13,7 +15,7 @@ const FETCH_DELAY_MS = 300;
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const CACHE_PREFIX = "news-cache:";
 
-// Path + query without the API key; used as both the request and cache key.
+// Path + query; used as both the request and cache key.
 const buildPath = (category, searchTerm) => {
   if (searchTerm && searchTerm.trim() !== "") {
     return `/search?q=${encodeURIComponent(searchTerm.trim())}`;
@@ -83,11 +85,9 @@ const useNewsQuery = () => {
 
     const fetchNewsData = async () => {
       try {
-        const separator = path.includes("?") ? "&" : "?";
-        const response = await fetch(
-          `${API_BASE}${path}${separator}apikey=${API_KEY}`,
-          { signal: controller.signal }
-        );
+        const response = await fetch(`${API_BASE}${path}`, {
+          signal: controller.signal,
+        });
 
         if (!response.ok) {
           const message =
